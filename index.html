@@ -1,0 +1,1237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Gravity Flip</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            background: #0b0e17;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+
+        .game-wrapper {
+            background: #131a26;
+            border-radius: 28px;
+            padding: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+            border: 1px solid #1f2a3a;
+        }
+
+        canvas {
+            display: block;
+            margin: 0 auto;
+            border-radius: 16px;
+            background: #0f1620;
+            box-shadow: inset 0 0 80px rgba(0, 0, 0, 0.6);
+            width: 800px;
+            height: 500px;
+            cursor: pointer;
+        }
+
+        .ui-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 14px 18px 6px 18px;
+            color: #8b9bb5;
+            font-size: 14px;
+            font-weight: 500;
+            letter-spacing: 0.3px;
+        }
+
+        .ui-left,
+        .ui-right {
+            display: flex;
+            align-items: center;
+            gap: 24px;
+        }
+
+        .stat {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .stat .label {
+            color: #4a5a72;
+            text-transform: uppercase;
+            font-size: 11px;
+            letter-spacing: 0.5px;
+        }
+
+        .stat .value {
+            color: #d6e4f5;
+            font-weight: 700;
+            font-size: 18px;
+            min-width: 30px;
+        }
+
+        .stat .value.gold {
+            color: #f7d44a;
+        }
+
+        .controls-hint {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            color: #4a5a72;
+            font-size: 12px;
+        }
+
+        .key {
+            display: inline-block;
+            background: #1a2538;
+            padding: 2px 10px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 700;
+            color: #8b9bb5;
+            border: 1px solid #28354a;
+            box-shadow: 0 2px 0 #0b0e17;
+        }
+
+        .btn-restart {
+            background: #1a2538;
+            border: none;
+            color: #8b9bb5;
+            padding: 6px 16px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: 1px solid #28354a;
+            font-family: inherit;
+        }
+
+        .btn-restart:hover {
+            background: #253450;
+            color: #d6e4f5;
+            border-color: #3a4a62;
+            transform: scale(1.02);
+        }
+
+        .btn-restart:active {
+            transform: scale(0.96);
+        }
+
+        /* Mobile touch controls */
+        .touch-controls {
+            display: none;
+            gap: 16px;
+            padding: 12px 0 4px 0;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .touch-btn {
+            background: #1a2538;
+            border: 1px solid #28354a;
+            color: #8b9bb5;
+            padding: 12px 22px;
+            border-radius: 14px;
+            font-size: 20px;
+            font-weight: 700;
+            min-width: 70px;
+            text-align: center;
+            touch-action: none;
+            cursor: pointer;
+            transition: all 0.1s;
+            box-shadow: 0 4px 0 #0b0e17;
+        }
+
+        .touch-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 0px 0 #0b0e17;
+            background: #253450;
+        }
+
+        @media (max-width: 840px) {
+            .game-wrapper {
+                padding: 12px;
+                border-radius: 18px;
+            }
+            canvas {
+                width: 100%;
+                height: auto;
+                aspect-ratio: 800 / 500;
+            }
+            .ui-bar {
+                flex-wrap: wrap;
+                gap: 8px;
+                padding: 10px 10px 4px 10px;
+            }
+            .controls-hint {
+                display: none;
+            }
+            .touch-controls {
+                display: flex;
+            }
+            .stat .value {
+                font-size: 16px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .ui-left,
+            .ui-right {
+                gap: 12px;
+            }
+            .stat .label {
+                font-size: 9px;
+            }
+            .stat .value {
+                font-size: 14px;
+                min-width: 20px;
+            }
+            .touch-btn {
+                padding: 10px 16px;
+                font-size: 16px;
+                min-width: 56px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="game-wrapper">
+        <div class="ui-bar">
+            <div class="ui-left">
+                <div class="stat">
+                    <span class="label">💎</span>
+                    <span class="value gold" id="gemCount">0</span>
+                </div>
+                <div class="stat">
+                    <span class="label">⏱</span>
+                    <span class="value" id="timerDisplay">0</span>
+                </div>
+                <div class="stat">
+                    <span class="label">🏁</span>
+                    <span class="value" id="levelDisplay">1</span>
+                </div>
+            </div>
+            <div class="ui-right">
+                <div class="controls-hint">
+                    <span><span class="key">← →</span> move</span>
+                    <span><span class="key">Space</span> jump</span>
+                    <span><span class="key">F</span> flip</span>
+                </div>
+                <button class="btn-restart" id="restartBtn">↻ Restart</button>
+            </div>
+        </div>
+
+        <canvas id="gameCanvas" width="800" height="500"></canvas>
+
+        <div class="touch-controls">
+            <button class="touch-btn" id="moveLeft">◀</button>
+            <button class="touch-btn" id="moveRight">▶</button>
+            <button class="touch-btn" id="jumpBtn">⬆ Jump</button>
+            <button class="touch-btn" id="flipBtn">🌀 Flip</button>
+        </div>
+    </div>
+
+    <script>
+        // ============================================================
+        //  GRAVITY FLIP  –  A unique platformer with gravity reversal
+        // ============================================================
+
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // UI elements
+        const gemCountEl = document.getElementById('gemCount');
+        const timerDisplayEl = document.getElementById('timerDisplay');
+        const levelDisplayEl = document.getElementById('levelDisplay');
+
+        // ---------- CONSTANTS ----------
+        const W = 800,
+            H = 500;
+        const GRAVITY_BASE = 0.55;
+        const FRICTION = 0.82;
+        const MAX_SPEED = 6.5;
+        const JUMP_FORCE = -8.5;
+        const PLAYER_RADIUS = 14;
+
+        // ---------- STATE ----------
+        let gameState = 'playing'; // 'playing' | 'dead' | 'win'
+        let gravity = 1; // +1 down, -1 up
+        let gemsCollected = 0;
+        let totalGems = 0;
+        let timer = 0;
+        let level = 1;
+        let frameCount = 0;
+
+        // ---------- PLAYER ----------
+        const player = {
+            x: 100,
+            y: 380,
+            vx: 0,
+            vy: 0,
+            radius: PLAYER_RADIUS,
+            onGround: false,
+            facing: 1, // 1 right, -1 left
+            jumpBuffer: 0,
+            coyoteTime: 0,
+        };
+
+        // ---------- LEVEL DATA ----------
+        let platforms = [];
+        let spikes = [];
+        let gems = [];
+        let flag = { x: 0, y: 0, collected: false };
+
+        // ---------- PARTICLES ----------
+        let particles = [];
+
+        // ---------- INPUT ----------
+        const keys = {
+            left: false,
+            right: false,
+            jump: false,
+            flip: false,
+        };
+
+        // ---------- TOUCH HELPERS ----------
+        let touchJump = false;
+        let touchFlip = false;
+        let touchLeft = false;
+        let touchRight = false;
+
+        // ============================================================
+        //  LEVEL BUILDER
+        // ============================================================
+        function buildLevel(lvl) {
+            // Reset collections
+            platforms = [];
+            spikes = [];
+            gems = [];
+            particles = [];
+            gemsCollected = 0;
+            timer = 0;
+            frameCount = 0;
+            gameState = 'playing';
+
+            // Base seed for variety
+            const seed = lvl * 137;
+
+            // --- PLATFORMS ---
+            // Ground (with some gaps)
+            const groundY = 450;
+            // Solid ground segments
+            const segments = [
+                [0, 820],
+                [880, 1200],
+            ];
+            // For level 1, ground is mostly solid
+            if (lvl === 1) {
+                platforms.push({ x: 0, y: groundY, w: 800, h: 50 });
+            } else if (lvl === 2) {
+                platforms.push({ x: 0, y: groundY, w: 300, h: 50 });
+                platforms.push({ x: 380, y: groundY, w: 200, h: 50 });
+                platforms.push({ x: 660, y: groundY, w: 140, h: 50 });
+            } else if (lvl === 3) {
+                platforms.push({ x: 0, y: groundY, w: 200, h: 50 });
+                platforms.push({ x: 280, y: groundY, w: 120, h: 50 });
+                platforms.push({ x: 480, y: groundY, w: 120, h: 50 });
+                platforms.push({ x: 680, y: groundY, w: 120, h: 50 });
+            } else {
+                // level 4+ : more gaps, floating platforms
+                platforms.push({ x: 0, y: groundY, w: 150, h: 50 });
+                platforms.push({ x: 230, y: groundY, w: 100, h: 50 });
+                platforms.push({ x: 410, y: groundY, w: 100, h: 50 });
+                platforms.push({ x: 590, y: groundY, w: 100, h: 50 });
+                platforms.push({ x: 760, y: groundY, w: 40, h: 50 });
+            }
+
+            // Floating platforms (always some)
+            const floatConfigs = [
+                { x: 150, y: 350, w: 100, h: 18 },
+                { x: 400, y: 280, w: 100, h: 18 },
+                { x: 600, y: 340, w: 100, h: 18 },
+            ];
+            // Shift based on level
+            const shift = (lvl - 1) * 30;
+            floatConfigs.forEach((f, i) => {
+                const fx = (f.x + i * 70 + shift * 0.3) % 760;
+                const fy = f.y + Math.sin(lvl + i * 1.5) * 40 - 20;
+                platforms.push({ x: fx, y: fy, w: f.w + (lvl % 3) * 10, h: f.h });
+            });
+
+            // Ceiling platforms (for gravity flip)
+            if (lvl >= 2) {
+                const ceilY = 30;
+                platforms.push({ x: 100, y: ceilY, w: 80, h: 16 });
+                platforms.push({ x: 350, y: ceilY, w: 80, h: 16 });
+                platforms.push({ x: 600, y: ceilY, w: 80, h: 16 });
+            }
+            if (lvl >= 3) {
+                platforms.push({ x: 50, y: 150, w: 70, h: 16 });
+                platforms.push({ x: 500, y: 120, w: 70, h: 16 });
+            }
+
+            // --- SPIKES ---
+            const spikePositions = [
+                [280, 430],
+                [520, 430],
+                [180, 430],
+            ];
+            spikePositions.forEach((sp, i) => {
+                const sx = (sp[0] + i * 90 + lvl * 13) % 760;
+                const sy = sp[1] - (lvl % 2) * 30;
+                if (lvl > 1 || i < 2) {
+                    spikes.push({ x: sx, y: sy, size: 16 });
+                }
+            });
+            // Extra spikes on ceilings for higher levels
+            if (lvl >= 3) {
+                spikes.push({ x: 120, y: 46, size: 14 });
+                spikes.push({ x: 420, y: 46, size: 14 });
+            }
+
+            // --- GEMS ---
+            const gemPositions = [
+                [120, 410],
+                [320, 250],
+                [550, 400],
+                [700, 310],
+                [200, 120],
+                [480, 100],
+            ];
+            gemPositions.forEach((gp, i) => {
+                const gx = (gp[0] + i * 30 + lvl * 11) % 760;
+                const gy = gp[1] + Math.sin(lvl * 2 + i) * 30;
+                // Don't place gems inside platforms
+                let valid = true;
+                for (const p of platforms) {
+                    if (gx > p.x - 10 && gx < p.x + p.w + 10 &&
+                        gy > p.y - 10 && gy < p.y + p.h + 10) {
+                        valid = false;
+                        break;
+                    }
+                }
+                if (valid && i < (lvl + 3)) {
+                    gems.push({ x: gx, y: gy, radius: 10, collected: false, glow: 0 });
+                }
+            });
+            // Ensure at least 3 gems
+            while (gems.length < 3) {
+                const gx = 80 + Math.random() * 640;
+                const gy = 60 + Math.random() * 360;
+                let valid = true;
+                for (const p of platforms) {
+                    if (gx > p.x - 10 && gx < p.x + p.w + 10 &&
+                        gy > p.y - 10 && gy < p.y + p.h + 10) {
+                        valid = false;
+                        break;
+                    }
+                }
+                if (valid) {
+                    gems.push({ x: gx, y: gy, radius: 10, collected: false, glow: 0 });
+                }
+            }
+            totalGems = gems.length;
+
+            // --- FLAG ---
+            // Place flag near the right side, not inside a platform
+            let fx = 720 + (lvl % 3) * 10;
+            let fy = 380 + Math.sin(lvl) * 20;
+            // Make sure flag is on a platform or floating
+            let onPlatform = false;
+            for (const p of platforms) {
+                if (fx > p.x && fx < p.x + p.w &&
+                    fy + 20 > p.y && fy + 20 < p.y + p.h + 10) {
+                    onPlatform = true;
+                    break;
+                }
+            }
+            if (!onPlatform) {
+                // Put it on the ground
+                fy = groundY - 30;
+                for (const p of platforms) {
+                    if (fx > p.x && fx < p.x + p.w) {
+                        fy = p.y - 30;
+                        break;
+                    }
+                }
+            }
+            flag = { x: fx, y: fy, collected: false };
+
+            // Reset player position (start left)
+            player.x = 70;
+            player.y = groundY - 40;
+            player.vx = 0;
+            player.vy = 0;
+            player.onGround = false;
+            gravity = 1;
+            gemsCollected = 0;
+
+            updateUI();
+        }
+
+        // ============================================================
+        //  PHYSICS & UPDATE
+        // ============================================================
+        function update() {
+            if (gameState === 'dead' || gameState === 'win') {
+                // Still animate particles
+                updateParticles();
+                return;
+            }
+
+            frameCount++;
+            timer += 1 / 60;
+
+            // ---- Input ----
+            const left = keys.left || touchLeft;
+            const right = keys.right || touchRight;
+            const jump = keys.jump || touchJump;
+            const flip = keys.flip || touchFlip;
+
+            // ---- Gravity flip ----
+            if (flip) {
+                gravity *= -1;
+                // Flip velocity
+                player.vy *= -0.4;
+                // Spawn flip particles
+                for (let i = 0; i < 18; i++) {
+                    const angle = Math.random() * Math.PI * 2;
+                    const speed = 1 + Math.random() * 3;
+                    particles.push({
+                        x: player.x,
+                        y: player.y,
+                        vx: Math.cos(angle) * speed * (gravity > 0 ? 1 : -1),
+                        vy: Math.sin(angle) * speed - gravity * 0.5,
+                        life: 30 + Math.random() * 30,
+                        maxLife: 60,
+                        radius: 2 + Math.random() * 3,
+                        color: gravity > 0 ? '#6cf' : '#f76',
+                        type: 'flip',
+                    });
+                }
+                // Small screen shake effect via particles
+                keys.flip = false;
+                touchFlip = false;
+            }
+
+            // ---- Horizontal movement ----
+            const accel = 0.5;
+            const maxSpeed = MAX_SPEED;
+
+            if (left) {
+                player.vx -= accel;
+                player.facing = -1;
+            }
+            if (right) {
+                player.vx += accel;
+                player.facing = 1;
+            }
+            // Friction
+            if (!left && !right) {
+                player.vx *= FRICTION;
+            }
+            // Clamp
+            if (Math.abs(player.vx) > maxSpeed) {
+                player.vx = Math.sign(player.vx) * maxSpeed;
+            }
+            if (Math.abs(player.vx) < 0.05) player.vx = 0;
+
+            // ---- Gravity ----
+            player.vy += gravity * GRAVITY_BASE;
+            if (Math.abs(player.vy) > 12) {
+                player.vy = Math.sign(player.vy) * 12;
+            }
+
+            // ---- Jump ----
+            const onGround = player.onGround;
+            if (jump && onGround) {
+                player.vy = JUMP_FORCE * (gravity > 0 ? 1 : -1);
+                // Jump particles
+                for (let i = 0; i < 10; i++) {
+                    const angle = -Math.PI / 2 + (Math.random() - 0.5) * 1.2;
+                    const speed = 1 + Math.random() * 2;
+                    particles.push({
+                        x: player.x + (Math.random() - 0.5) * 20,
+                        y: player.y + (gravity > 0 ? 8 : -8),
+                        vx: Math.cos(angle) * speed * 0.8,
+                        vy: Math.sin(angle) * speed * 0.8 + gravity * 0.3,
+                        life: 20 + Math.random() * 20,
+                        maxLife: 40,
+                        radius: 2 + Math.random() * 2,
+                        color: gravity > 0 ? '#8cf' : '#f98',
+                        type: 'jump',
+                    });
+                }
+            }
+
+            // ---- Move X ----
+            player.x += player.vx;
+
+            // ---- Collision X ----
+            for (const p of platforms) {
+                if (player.x + player.radius > p.x && player.x - player.radius < p.x + p.w) {
+                    if (player.y + player.radius > p.y && player.y - player.radius < p.y + p.h) {
+                        // Push out
+                        if (player.vx > 0) {
+                            player.x = p.x - player.radius;
+                        } else if (player.vx < 0) {
+                            player.x = p.x + p.w + player.radius;
+                        }
+                        player.vx = 0;
+                    }
+                }
+            }
+
+            // ---- Move Y ----
+            player.y += player.vy;
+
+            // ---- Collision Y ----
+            player.onGround = false;
+            for (const p of platforms) {
+                if (player.x + player.radius > p.x && player.x - player.radius < p.x + p.w) {
+                    if (player.y + player.radius > p.y && player.y - player.radius < p.y + p.h) {
+                        // Determine which side
+                        const overlapBottom = (player.y + player.radius) - p.y;
+                        const overlapTop = (p.y + p.h) - (player.y - player.radius);
+                        const overlapRight = (player.x + player.radius) - p.x;
+                        const overlapLeft = (p.x + p.w) - (player.x - player.radius);
+
+                        const minOverlap = Math.min(overlapBottom, overlapTop, overlapRight, overlapLeft);
+
+                        if (minOverlap === overlapBottom && player.vy > 0) {
+                            // Land on top
+                            player.y = p.y - player.radius;
+                            player.vy = 0;
+                            player.onGround = true;
+                        } else if (minOverlap === overlapTop && player.vy < 0) {
+                            // Hit ceiling
+                            player.y = p.y + p.h + player.radius;
+                            player.vy = 0;
+                        } else if (minOverlap === overlapRight && player.vx > 0) {
+                            player.x = p.x - player.radius;
+                            player.vx = 0;
+                        } else if (minOverlap === overlapLeft && player.vx < 0) {
+                            player.x = p.x + p.w + player.radius;
+                            player.vx = 0;
+                        }
+                    }
+                }
+            }
+
+            // ---- Boundaries ----
+            if (player.x - player.radius < 0) { player.x = player.radius;
+                player.vx = 0; }
+            if (player.x + player.radius > W) { player.x = W - player.radius;
+                player.vx = 0; }
+            if (player.y - player.radius < -20) {
+                // Fell off top (gravity up)
+                die();
+                return;
+            }
+            if (player.y + player.radius > H + 20) {
+                // Fell off bottom
+                die();
+                return;
+            }
+
+            // ---- Spike collision ----
+            for (const s of spikes) {
+                const dx = player.x - s.x;
+                const dy = player.y - s.y;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+                if (dist < player.radius + s.size * 0.7) {
+                    die();
+                    return;
+                }
+            }
+
+            // ---- Gem collection ----
+            for (const g of gems) {
+                if (g.collected) continue;
+                const dx = player.x - g.x;
+                const dy = player.y - g.y;
+                if (Math.sqrt(dx * dx + dy * dy) < player.radius + g.radius) {
+                    g.collected = true;
+                    gemsCollected++;
+                    // Sparkle particles
+                    for (let i = 0; i < 20; i++) {
+                        const angle = Math.random() * Math.PI * 2;
+                        const speed = 1 + Math.random() * 4;
+                        particles.push({
+                            x: g.x,
+                            y: g.y,
+                            vx: Math.cos(angle) * speed,
+                            vy: Math.sin(angle) * speed - 1,
+                            life: 25 + Math.random() * 25,
+                            maxLife: 50,
+                            radius: 2 + Math.random() * 3,
+                            color: ['#f7d44a', '#f5a623', '#ffd700', '#ffec8b'][Math.floor(Math.random() * 4)],
+                            type: 'gem',
+                        });
+                    }
+                    updateUI();
+                }
+            }
+
+            // ---- Flag ----
+            if (!flag.collected) {
+                const dx = player.x - flag.x;
+                const dy = player.y - flag.y;
+                if (Math.sqrt(dx * dx + dy * dy) < player.radius + 22) {
+                    flag.collected = true;
+                    // Check if all gems collected
+                    if (gemsCollected >= totalGems) {
+                        gameState = 'win';
+                        // Celebration particles
+                        for (let i = 0; i < 60; i++) {
+                            const angle = Math.random() * Math.PI * 2;
+                            const speed = 2 + Math.random() * 6;
+                            particles.push({
+                                x: flag.x,
+                                y: flag.y,
+                                vx: Math.cos(angle) * speed,
+                                vy: Math.sin(angle) * speed - 3,
+                                life: 40 + Math.random() * 40,
+                                maxLife: 80,
+                                radius: 2 + Math.random() * 4,
+                                color: ['#f7d44a', '#6cf', '#f76', '#7f7', '#f7f', '#ff6'][Math.floor(Math.random() *
+                                    6)],
+                                type: 'win',
+                            });
+                        }
+                    } else {
+                        // Not enough gems – uncollect flag and notify
+                        flag.collected = false;
+                        // Flash feedback: spawn red particles
+                        for (let i = 0; i < 10; i++) {
+                            particles.push({
+                                x: flag.x,
+                                y: flag.y,
+                                vx: (Math.random() - 0.5) * 6,
+                                vy: (Math.random() - 0.5) * 6,
+                                life: 20,
+                                maxLife: 20,
+                                radius: 3,
+                                color: '#ff4466',
+                                type: 'warning',
+                            });
+                        }
+                    }
+                }
+            }
+
+            // ---- Win condition (all gems + flag) ----
+            if (flag.collected && gemsCollected >= totalGems) {
+                gameState = 'win';
+            }
+
+            // ---- Update particles ----
+            updateParticles();
+
+            // ---- Gem glow animation ----
+            for (const g of gems) {
+                g.glow = (g.glow + 0.04) % (Math.PI * 2);
+            }
+
+            // ---- Level complete - auto advance ----
+            if (gameState === 'win') {
+                // After a moment, advance level
+                if (frameCount % 120 === 0 && frameCount > 60) {
+                    level++;
+                    buildLevel(level);
+                    updateUI();
+                }
+            }
+
+            // Update UI timer
+            if (frameCount % 6 === 0) {
+                timerDisplayEl.textContent = Math.floor(timer);
+            }
+        }
+
+        // ============================================================
+        //  PARTICLES
+        // ============================================================
+        function updateParticles() {
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.05;
+                p.life--;
+                if (p.life <= 0 || p.x < -50 || p.x > W + 50 || p.y < -50 || p.y > H + 50) {
+                    particles.splice(i, 1);
+                }
+            }
+        }
+
+        // ============================================================
+        //  DRAW
+        // ============================================================
+        function draw() {
+            ctx.clearRect(0, 0, W, H);
+
+            // ---- Background gradient ----
+            const grad = ctx.createLinearGradient(0, 0, 0, H);
+            grad.addColorStop(0, '#0b111e');
+            grad.addColorStop(0.5, '#121c2e');
+            grad.addColorStop(1, '#0f1620');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, W, H);
+
+            // ---- Grid lines (subtle) ----
+            ctx.strokeStyle = 'rgba(40, 60, 90, 0.15)';
+            ctx.lineWidth = 1;
+            for (let x = 0; x < W; x += 40) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, H);
+                ctx.stroke();
+            }
+            for (let y = 0; y < H; y += 40) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(W, y);
+                ctx.stroke();
+            }
+
+            // ---- Platforms ----
+            for (const p of platforms) {
+                const grad2 = ctx.createLinearGradient(p.x, p.y, p.x, p.y + p.h);
+                grad2.addColorStop(0, '#2a3f5a');
+                grad2.addColorStop(0.3, '#1e3048');
+                grad2.addColorStop(1, '#142238');
+                ctx.fillStyle = grad2;
+                ctx.shadowColor = 'rgba(80, 160, 255, 0.08)';
+                ctx.shadowBlur = 20;
+                ctx.beginPath();
+                ctx.roundRect(p.x, p.y, p.w, p.h, 6);
+                ctx.fill();
+                // Top highlight
+                ctx.shadowBlur = 0;
+                ctx.fillStyle = 'rgba(120, 200, 255, 0.06)';
+                ctx.beginPath();
+                ctx.roundRect(p.x + 4, p.y + 2, p.w - 8, 4, 2);
+                ctx.fill();
+                // Edge glow
+                ctx.strokeStyle = 'rgba(80, 160, 255, 0.10)';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.roundRect(p.x, p.y, p.w, p.h, 6);
+                ctx.stroke();
+            }
+
+            // ---- Spikes ----
+            for (const s of spikes) {
+                ctx.shadowColor = 'rgba(255, 60, 60, 0.3)';
+                ctx.shadowBlur = 15;
+                ctx.fillStyle = '#e84258';
+                ctx.beginPath();
+                const size = s.size;
+                ctx.moveTo(s.x, s.y - size);
+                ctx.lineTo(s.x - size * 0.8, s.y + size * 0.6);
+                ctx.lineTo(s.x + size * 0.8, s.y + size * 0.6);
+                ctx.closePath();
+                ctx.fill();
+                // Inner highlight
+                ctx.shadowBlur = 0;
+                ctx.fillStyle = 'rgba(255, 120, 120, 0.2)';
+                ctx.beginPath();
+                ctx.moveTo(s.x, s.y - size * 0.6);
+                ctx.lineTo(s.x - size * 0.4, s.y + size * 0.2);
+                ctx.lineTo(s.x + size * 0.4, s.y + size * 0.2);
+                ctx.closePath();
+                ctx.fill();
+            }
+
+            // ---- Gems ----
+            for (const g of gems) {
+                if (g.collected) continue;
+                const glow = Math.sin(g.glow) * 0.3 + 0.7;
+                ctx.shadowColor = `rgba(255, 215, 0, ${0.3 * glow})`;
+                ctx.shadowBlur = 25 * glow;
+                // Outer glow ring
+                ctx.beginPath();
+                ctx.arc(g.x, g.y, g.radius * 1.6, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(255, 215, 0, ${0.08 * glow})`;
+                ctx.fill();
+
+                // Main gem
+                const grad3 = ctx.createRadialGradient(g.x - 3, g.y - 3, 2, g.x, g.y, g.radius);
+                grad3.addColorStop(0, '#fff7b0');
+                grad3.addColorStop(0.4, '#f7d44a');
+                grad3.addColorStop(0.8, '#d4a020');
+                grad3.addColorStop(1, '#a07818');
+                ctx.shadowColor = `rgba(255, 215, 0, ${0.5 * glow})`;
+                ctx.shadowBlur = 30 * glow;
+                ctx.beginPath();
+                ctx.arc(g.x, g.y, g.radius, 0, Math.PI * 2);
+                ctx.fillStyle = grad3;
+                ctx.fill();
+                // Shine
+                ctx.shadowBlur = 0;
+                ctx.fillStyle = `rgba(255, 255, 255, ${0.4 * glow})`;
+                ctx.beginPath();
+                ctx.ellipse(g.x - 3, g.y - 4, 4, 3, -0.5, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // ---- Flag ----
+            if (!flag.collected || gameState === 'win') {
+                const flagColor = flag.collected ? '#4caf50' : '#ffd740';
+                // Pole
+                ctx.shadowBlur = 0;
+                ctx.strokeStyle = '#8a9bb5';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(flag.x, flag.y);
+                ctx.lineTo(flag.x, flag.y + 40);
+                ctx.stroke();
+                // Flag
+                ctx.shadowColor = flag.collected ? 'rgba(76, 175, 80, 0.4)' : 'rgba(255, 215, 64, 0.4)';
+                ctx.shadowBlur = 20;
+                ctx.fillStyle = flagColor;
+                ctx.beginPath();
+                ctx.moveTo(flag.x, flag.y);
+                ctx.lineTo(flag.x + 28, flag.y + 12);
+                ctx.lineTo(flag.x, flag.y + 24);
+                ctx.closePath();
+                ctx.fill();
+                // Star on flag
+                if (!flag.collected) {
+                    ctx.shadowBlur = 0;
+                    ctx.fillStyle = '#fff6d0';
+                    ctx.font = '12px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText('★', flag.x + 12, flag.y + 13);
+                } else {
+                    ctx.shadowBlur = 0;
+                    ctx.fillStyle = '#a5d6a7';
+                    ctx.font = '12px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText('✓', flag.x + 12, flag.y + 13);
+                }
+            }
+
+            // ---- Particles ----
+            for (const p of particles) {
+                const alpha = p.life / p.maxLife;
+                ctx.globalAlpha = alpha;
+                ctx.shadowBlur = 0;
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.radius * (0.3 + 0.7 * alpha), 0, Math.PI * 2);
+                ctx.fill();
+                // Glow for some particles
+                if (p.type === 'gem' || p.type === 'win') {
+                    ctx.shadowColor = p.color;
+                    ctx.shadowBlur = 12 * alpha;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.radius * 0.5 * alpha, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+            ctx.globalAlpha = 1;
+            ctx.shadowBlur = 0;
+
+            // ---- Player ----
+            const px = player.x;
+            const py = player.y;
+
+            // Shadow / glow
+            const grad4 = ctx.createRadialGradient(px, py + 8, 2, px, py + 8, 28);
+            grad4.addColorStop(0, 'rgba(100, 200, 255, 0.15)');
+            grad4.addColorStop(1, 'rgba(100, 200, 255, 0)');
+            ctx.fillStyle = grad4;
+            ctx.beginPath();
+            ctx.arc(px, py + 8, 28, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Body
+            const bodyGrad = ctx.createRadialGradient(px - 4, py - 6, 3, px, py, player.radius);
+            if (gravity > 0) {
+                bodyGrad.addColorStop(0, '#8cd4ff');
+                bodyGrad.addColorStop(0.6, '#4a9eff');
+                bodyGrad.addColorStop(1, '#1a6ac0');
+            } else {
+                bodyGrad.addColorStop(0, '#ff9a7a');
+                bodyGrad.addColorStop(0.6, '#ff6a4a');
+                bodyGrad.addColorStop(1, '#c04020');
+            }
+            ctx.shadowColor = gravity > 0 ? 'rgba(80, 180, 255, 0.3)' : 'rgba(255, 120, 80, 0.3)';
+            ctx.shadowBlur = 30;
+            ctx.beginPath();
+            ctx.arc(px, py, player.radius, 0, Math.PI * 2);
+            ctx.fillStyle = bodyGrad;
+            ctx.fill();
+
+            // Inner highlight
+            ctx.shadowBlur = 0;
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.2)';
+            ctx.beginPath();
+            ctx.ellipse(px - 4, py - 5, 7, 5, -0.4, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Eyes
+            const eyeY = py - 2;
+            const eyeOffset = 6;
+            const eyeDir = player.facing;
+            // White
+            ctx.fillStyle = '#f0f8ff';
+            ctx.shadowBlur = 0;
+            ctx.beginPath();
+            ctx.ellipse(px - 4 + eyeDir * 4, eyeY, 4.5, 5, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.ellipse(px + 4 + eyeDir * 4, eyeY, 4.5, 5, 0, 0, Math.PI * 2);
+            ctx.fill();
+            // Pupils
+            ctx.fillStyle = '#0a1a2a';
+            ctx.beginPath();
+            ctx.arc(px - 2 + eyeDir * 5, eyeY + 1, 2.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(px + 6 + eyeDir * 5, eyeY + 1, 2.5, 0, Math.PI * 2);
+            ctx.fill();
+            // Eye shine
+            ctx.fillStyle = 'rgba(255,255,255,0.6)';
+            ctx.beginPath();
+            ctx.arc(px - 1 + eyeDir * 5, eyeY - 1, 1.2, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(px + 7 + eyeDir * 5, eyeY - 1, 1.2, 0, Math.PI * 2);
+            ctx.fill();
+
+            // ---- Gravity indicator ----
+            const arrowY = 24;
+            ctx.shadowBlur = 0;
+            ctx.fillStyle = gravity > 0 ? 'rgba(100, 200, 255, 0.25)' : 'rgba(255, 150, 100, 0.25)';
+            ctx.font = '18px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(gravity > 0 ? '⬇' : '⬆', px, py + player.radius + 20);
+
+            // ---- Status messages ----
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+
+            if (gameState === 'dead') {
+                ctx.shadowBlur = 30;
+                ctx.shadowColor = 'rgba(255, 50, 50, 0.4)';
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
+                ctx.beginPath();
+                ctx.roundRect(W / 2 - 120, H / 2 - 40, 240, 80, 16);
+                ctx.fill();
+                ctx.shadowBlur = 0;
+                ctx.fillStyle = '#ff6b6b';
+                ctx.font = 'bold 28px sans-serif';
+                ctx.fillText('💀 GAME OVER', W / 2, H / 2 - 6);
+                ctx.fillStyle = '#8b9bb5';
+                ctx.font = '14px sans-serif';
+                ctx.fillText('Press R or tap Restart', W / 2, H / 2 + 32);
+            }
+
+            if (gameState === 'win') {
+                ctx.shadowBlur = 30;
+                ctx.shadowColor = 'rgba(255, 215, 0, 0.3)';
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+                ctx.beginPath();
+                ctx.roundRect(W / 2 - 140, H / 2 - 50, 280, 100, 16);
+                ctx.fill();
+                ctx.shadowBlur = 0;
+                ctx.fillStyle = '#f7d44a';
+                ctx.font = 'bold 32px sans-serif';
+                ctx.fillText('✨ LEVEL COMPLETE!', W / 2, H / 2 - 6);
+                ctx.fillStyle = '#8b9bb5';
+                ctx.font = '15px sans-serif';
+                ctx.fillText(`Next level in ${Math.ceil((120 - frameCount % 120) / 60)}s...`, W / 2, H / 2 + 40);
+            }
+
+            // ---- HUD: gem progress ----
+            ctx.shadowBlur = 0;
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'top';
+            ctx.fillStyle = 'rgba(255,255,255,0.06)';
+            ctx.font = '12px sans-serif';
+            const progress = totalGems > 0 ? gemsCollected / totalGems : 1;
+            ctx.fillStyle = 'rgba(255,215,0,0.12)';
+            ctx.beginPath();
+            ctx.roundRect(12, 12, 120, 8, 4);
+            ctx.fill();
+            ctx.fillStyle = `rgba(255,215,0,${0.3 + 0.5 * progress})`;
+            ctx.beginPath();
+            ctx.roundRect(12, 12, 120 * progress, 8, 4);
+            ctx.fill();
+            ctx.fillStyle = 'rgba(255,255,255,0.3)';
+            ctx.font = '9px sans-serif';
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'top';
+            ctx.fillText(`GEMS ${gemsCollected}/${totalGems}`, 16, 22);
+
+            // ---- Gravity direction indicator (top right) ----
+            ctx.textAlign = 'right';
+            ctx.textBaseline = 'top';
+            ctx.fillStyle = gravity > 0 ? 'rgba(100, 200, 255, 0.2)' : 'rgba(255, 150, 100, 0.2)';
+            ctx.font = '14px sans-serif';
+            ctx.fillText(gravity > 0 ? '⬇ GRAVITY DOWN' : '⬆ GRAVITY UP', W - 16, 14);
+            ctx.fillStyle = gravity > 0 ? 'rgba(100, 200, 255, 0.08)' : 'rgba(255, 150, 100, 0.08)';
+            ctx.fillText('press F to flip', W - 16, 32);
+        }
+
+        // ============================================================
+        //  HELPERS
+        // ============================================================
+        function die() {
+            if (gameState === 'dead') return;
+            gameState = 'dead';
+            // Death particles
+            for (let i = 0; i < 30; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const speed = 1 + Math.random() * 5;
+                particles.push({
+                    x: player.x,
+                    y: player.y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed - 1,
+                    life: 30 + Math.random() * 30,
+                    maxLife: 60,
+                    radius: 2 + Math.random() * 4,
+                    color: ['#ff4466', '#ff6688', '#ff2244', '#ff88aa'][Math.floor(Math.random() * 4)],
+                    type: 'death',
+                });
+            }
+        }
+
+        function restartLevel() {
+            buildLevel(level);
+            updateUI();
+            gameState = 'playing';
+        }
+
+        function updateUI() {
+            gemCountEl.textContent = gemsCollected;
+            levelDisplayEl.textContent = level;
+            timerDisplayEl.textContent = Math.floor(timer);
+        }
+
+        // ============================================================
+        //  POLYFILL roundRect
+        // ============================================================
+        if (!CanvasRenderingContext2D.prototype.roundRect) {
+            CanvasRenderingContext2D.prototype.roundRect = function(x, y, w, h, r) {
+                if (r > w / 2) r = w / 2;
+                if (r > h / 2) r = h / 2;
+                this.moveTo(x + r, y);
+                this.arcTo(x + w, y, x + w, y + h, r);
+                this.arcTo(x + w, y + h, x, y + h, r);
+                this.arcTo(x, y + h, x, y, r);
+                this.arcTo(x, y, x + w, y, r);
+                return this;
+            };
+        }
+
+        // ============================================================
+        //  GAME LOOP
+        // ============================================================
+        function gameLoop() {
+            update();
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+
+        // ============================================================
+        //  INPUT HANDLING
+        // ============================================================
+        // Keyboard
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowLeft' || e.key === 'a') keys.left = true;
+            if (e.key === 'ArrowRight' || e.key === 'd') keys.right = true;
+            if (e.key === ' ' || e.key === 'w' || e.key === 'ArrowUp') {
+                e.preventDefault();
+                keys.jump = true;
+            }
+            if (e.key === 'f' || e.key === 'F') {
+                e.preventDefault();
+                if (gameState === 'playing') {
+                    keys.flip = true;
+                }
+            }
+            if (e.key === 'r' || e.key === 'R') {
+                restartLevel();
+            }
+        });
+        document.addEventListener('keyup', (e) => {
+            if (e.key === 'ArrowLeft' || e.key === 'a') keys.left = false;
+            if (e.key === 'ArrowRight' || e.key === 'd') keys.right = false;
+            if (e.key === ' ' || e.key === 'w' || e.key === 'ArrowUp') {
+                e.preventDefault();
+                keys.jump = false;
+            }
+            if (e.key === 'f' || e.key === 'F') {
+                keys.flip = false;
+            }
+        });
+
+        // Touch / mobile
+        function setupTouchButton(id, onStart, onEnd) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                if (gameState === 'playing') onStart();
+            }, { passive: false });
+            el.addEventListener('touchend', (e) => {
+                e.preventDefault();
+                onEnd();
+            }, { passive: false });
+            el.addEventListener('touchcancel', (e) => {
+                e.preventDefault();
+                onEnd();
+            }, { passive: false });
+            // Mouse fallback
+            el.addEventListener('mousedown', () => {
+                if (gameState === 'playing') onStart();
+            });
+            el.addEventListener('mouseup', () => {
+                onEnd();
+            });
+            el.addEventListener('mouseleave', () => {
+                onEnd();
+            });
+        }
+
+        setupTouchButton('moveLeft', () => { touchLeft = true; }, () => { touchLeft = false; });
+        setupTouchButton('moveRight', () => { touchRight = true; }, () => { touchRight = false; });
+        setupTouchButton('jumpBtn', () => { touchJump = true; }, () => { touchJump = false; });
+        setupTouchButton('flipBtn', () => {
+            if (gameState === 'playing') touchFlip = true;
+        }, () => { touchFlip = false; });
+
+        // Restart button
+        document.getElementById('restartBtn').addEventListener('click', restartLevel);
+
+        // ============================================================
+        //  START
+        // ============================================================
+        buildLevel(1);
+        updateUI();
+        gameLoop();
+
+        console.log('🔄 GRAVITY FLIP – Use arrow keys to move, Space to jump, F to flip gravity!');
+    </script>
+
+</body>
+</html>
